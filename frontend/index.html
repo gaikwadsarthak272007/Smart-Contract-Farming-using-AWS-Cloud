@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriContract Cloud — Smart Contract Farming Through AWS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand" onclick="app.goHome()">
+        <div class="brand-mark">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <span class="brand-title">AgriContract <em>Cloud</em></span>
+          <span class="brand-sub">Smart Contract Farming • AWS</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <div class="aws-pill" id="awsStatusPill" title="AWS Cloud Status">
+          <span class="pulse-dot"></span>
+          <span>AWS ap-south-1 • Live</span>
+        </div>
+
+        <div id="navGuestActions" class="nav-actions">
+          <button class="btn btn-ghost btn-sm" onclick="app.openAuthModal('login', 'farmer')">Farmer Login</button>
+          <button class="btn btn-gold btn-sm" onclick="app.openAuthModal('login', 'buyer')">Buyer Login</button>
+        </div>
+
+        <div id="navUserActions" class="nav-actions hidden">
+          <span id="userRoleBadge" class="role-badge">FARMER</span>
+          <button class="btn btn-ghost btn-sm" onclick="app.openProfileModal()">
+            <span id="navUserName">User</span>
+          </button>
+          <button class="btn btn-outline-light btn-sm" onclick="app.logout()">Logout</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== LANDING VIEW (PUBLIC) ==================== -->
+  <main id="landingView">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            BIDIRECTIONAL FARMER–BUYER SMART CONTRACTS
+          </div>
+          <h1>Eliminate Price Risk. <em>Guarantee</em> Every Harvest.</h1>
+          <p class="hero-lead">
+            A full-stack AWS Cloud platform connecting Indian farmers and agricultural buyers before cultivation begins—analyzing crop requirements bidirectionally to lock fair, transparent fixed-price smart contracts.
+          </p>
+
+          <div class="hero-cta-group">
+            <button class="btn btn-gold btn-lg" onclick="app.openAuthModal('login', 'farmer')">
+              <span>Enter as Farmer</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+            <button class="btn btn-emerald-outline btn-lg" onclick="app.openAuthModal('login', 'buyer')">
+              <span>Enter as Buyer</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <!-- 1-Click Demo Quick Access -->
+          <div class="demo-bar">
+            <span class="demo-label">Instant Demo Access:</span>
+            <button class="demo-chip" onclick="app.demoLogin('farmer')">
+              <span>🌾</span> Demo Farmer (Rajesh Patil)
+            </button>
+            <button class="demo-chip" onclick="app.demoLogin('buyer')">
+              <span>🏭</span> Demo Buyer (Sahyadri Agro)
+            </button>
+          </div>
+
+          <!-- Live Stats Strip -->
+          <div class="hero-stats" id="heroStats">
+            <div class="stat-item">
+              <strong id="statCrops">—</strong>
+              <span>Active Crop Lots</span>
+            </div>
+            <div class="stat-item">
+              <strong id="statSecuredValue">—</strong>
+              <span>Secured Contract Value</span>
+            </div>
+            <div class="stat-item">
+              <strong id="statAvgMatch">—</strong>
+              <span>Avg. Bidirectional Match</span>
+            </div>
+            <div class="stat-item">
+              <strong id="statLatency">—</strong>
+              <span>AWS RDS Query Latency</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive Bidirectional Simulator Card -->
+        <div class="hero-card">
+          <div class="card-header-bar">
+            <div>
+              <span class="mono-tag">LIVE SIMULATOR</span>
+              <h3>Bidirectional Contract Analyzer</h3>
+            </div>
+            <span class="score-pill" id="simVerdictBadge">Strong Match</span>
+          </div>
+
+          <div class="sim-grid">
+            <div class="sim-col">
+              <h4>🌾 Farmer Expectation</h4>
+              <label>Expected Rate (₹ / Quintal)
+                <input type="number" id="simFarmerRate" value="2450" min="100" oninput="app.runHeroSimulator()" />
+              </label>
+              <label>Expected Quantity (Quintals)
+                <input type="number" id="simFarmerQty" value="120" min="1" oninput="app.runHeroSimulator()" />
+              </label>
+              <label>Expected Advance (₹)
+                <input type="number" id="simFarmerAdv" value="45000" min="0" oninput="app.runHeroSimulator()" />
+              </label>
+            </div>
+
+            <div class="sim-col">
+              <h4>🏭 Buyer Offer</h4>
+              <label>Offered Rate (₹ / Quintal)
+                <input type="number" id="simBuyerRate" value="2480" min="100" oninput="app.runHeroSimulator()" />
+              </label>
+              <label>Requested Quantity (Quintals)
+                <input type="number" id="simBuyerQty" value="100" min="1" oninput="app.runHeroSimulator()" />
+              </label>
+              <label>Contract Model
+                <select id="simContractModel" onchange="app.runHeroSimulator()">
+                  <option value="fixed_price">Fixed-Price Guarantee</option>
+                  <option value="production_management">Production Mgmt + Price</option>
+                  <option value="input_supply">Input Supply + Price</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <div class="sim-result-box">
+            <div class="sim-score-ring">
+              <div class="sim-score-num" id="simScoreNum">96%</div>
+              <div class="sim-score-label">Compatibility</div>
+            </div>
+            <div class="sim-metrics">
+              <div><span>Contract Value</span><strong id="simTotalValue">₹2,48,000</strong></div>
+              <div><span>Est. Farmer Net Profit</span><strong id="simFarmerProfit" class="text-emerald">₹96,100</strong></div>
+              <div><span>Profit Margin</span><strong id="simMarginPct">38.8%</strong></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 Contract Models & AWS Architecture Overview -->
+    <section class="section-paper">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">RESEARCH-BACKED ARCHITECTURE</span>
+          <h2>Three Smart Contract Models Powered by AWS Cloud</h2>
+          <p>Grounded in empirical field findings showing that resolving price risk through fixed-price contracts empowers farmers to boost yields and commercial output.</p>
+        </div>
+
+        <div class="feature-grid">
+          <div class="feature-card">
+            <div class="feature-icon">🛡️</div>
+            <h3>1. Fixed-Price Contract</h3>
+            <p>Locks a guaranteed rate per quintal before sowing, shielding smallholder farmers from post-harvest market crashes while securing supply for buyers.</p>
+            <span class="feature-tag">Price Risk Eliminated</span>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">🌱</div>
+            <h3>2. Production Management</h3>
+            <p>Combines guaranteed pricing with 3–5 scheduled agronomist extension visits during the growing season to optimize crop quality and yield.</p>
+            <span class="feature-tag">Technical Guidance</span>
+          </div>
+          <div class="feature-card">
+            <div class="feature-icon">🚜</div>
+            <h3>3. Input Supply + Credit</h3>
+            <p>Provides upfront certified seeds, fertilizer, and working capital advances deducted transparently at harvest settlement via smart contract.</p>
+            <span class="feature-tag">Working Capital Support</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== DASHBOARD VIEW (AUTHENTICATED) ==================== -->
+  <section id="dashboardView" class="dashboard hidden">
+    <div class="container">
+      <!-- Dashboard Navigation Tabs -->
+      <div class="dash-header">
+        <div>
+          <h2 id="dashWelcomeTitle">Welcome back</h2>
+          <p id="dashWelcomeSub" class="muted-text"></p>
+        </div>
+        <div class="dash-tabs" id="dashTabs">
+          <!-- Populated dynamically based on role -->
+        </div>
+      </div>
+
+      <!-- TAB: FARMER - MY CROPS & ADD CROP -->
+      <div id="tabFarmerCrops" class="tab-panel hidden">
+        <div class="two-col-layout">
+          <!-- Add / Edit Crop Card -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3 id="cropFormTitle">Add New Crop Listing</h3>
+              <span class="mono-tag">AWS RDS SYNC</span>
+            </div>
+            <form id="cropForm" onsubmit="app.handleSaveCrop(event)">
+              <input type="hidden" id="editCropId" value="" />
+              <div class="form-row">
+                <label>Crop ID (Auto or Custom)
+                  <input type="text" id="cropCode" placeholder="e.g. CRP-205" />
+                </label>
+                <label>Crop Name *
+                  <input type="text" id="cropName" placeholder="e.g. Red Onion (N-53)" required />
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Variety / Grade
+                  <input type="text" id="cropVariety" placeholder="e.g. Nashik Grade-A" />
+                </label>
+                <label>Price Confirmation *
+                  <select id="priceConfirmation" required>
+                    <option value="Fixed">Fixed Price (Guaranteed)</option>
+                    <option value="Negotiable">Negotiable</option>
+                  </select>
+                </label>
+              </div>
+              <div class="form-row">
+                <label>Sowing Date *
+                  <input type="date" id="sowingDate" required />
+                </label>
+                <label>Expected Harvesting Date *
+                  <input type="date" id="harvestingDate" required />
+                </label>
+              </div>
+              <div class="form-row three-col">
+                <label>Expected Rate (₹/Qtl) *
+                  <input type="number" id="expectedRate" min="1" step="0.01" placeholder="2500" required />
+                </label>
+                <label>Expected Qty (Qtl) *
+                  <input type="number" id="expectedQuantity" min="1" step="0.1" placeholder="100" required />
+                </label>
+                <label>Expected Advance (₹) *
+                  <input type="number" id="expectedAdvance" min="0" step="100" placeholder="40000" required />
+                </label>
+              </div>
+
+              <div class="form-row">
+                <label>Farm Location Name *
+                  <input type="text" id="locationName" placeholder="e.g. Niphad, Nashik" required />
+                </label>
+                <div class="gps-btn-wrap">
+                  <label>GPS Coordinates (Click map or detect)</label>
+                  <div class="gps-inputs">
+                    <input type="number" id="cropLat" step="0.0001" value="19.9975" required />
+                    <input type="number" id="cropLng" step="0.0001" value="73.7898" required />
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="app.detectGPS()">📍 GPS</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Interactive Leaflet Map Picker -->
+              <div class="map-picker-wrap">
+                <div id="farmerMapPicker" class="mini-map"></div>
+                <small class="muted-text">Click anywhere on the map to pin exact farm coordinates.</small>
+              </div>
+
+              <label>Other Information (Irrigation, Fertilizer, Site Address)
+                <textarea id="otherInfo" rows="2" placeholder="Drip irrigation, organic compost, curing shed available..."></textarea>
+              </label>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-gold" id="cropSubmitBtn">Publish Crop to Cloud</button>
+                <button type="button" class="btn btn-ghost hidden" id="cropCancelEditBtn" onclick="app.resetCropForm()">Cancel Edit</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Farmer's Crop Listings -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>My Listed Crops</h3>
+              <div class="inline-filters">
+                <input type="text" id="farmerCropSearch" placeholder="Search crop..." oninput="app.loadFarmerCrops()" />
+                <input type="date" id="farmerSowingFilter" title="Filter from sowing date" onchange="app.loadFarmerCrops()" />
+              </div>
+            </div>
+            <div id="farmerCropsList" class="cards-stack"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: FARMER - INTERESTS & SMART CONTRACTS -->
+      <div id="tabFarmerContracts" class="tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>Incoming Buyer Interests & Smart Contracts</h3>
+              <p class="muted-text">Review bidirectional compatibility scores, profit margins, and accept or reject buyer proposals.</p>
+            </div>
+            <div class="filter-pills">
+              <button class="pill active" onclick="app.filterContracts('All', this)">All</button>
+              <button class="pill" onclick="app.filterContracts('Pending', this)">Pending Interest</button>
+              <button class="pill" onclick="app.filterContracts('Accepted', this)">Accepted Contracts</button>
+              <button class="pill" onclick="app.filterContracts('Rejected', this)">Rejected</button>
+            </div>
+          </div>
+          <div id="farmerContractsList" class="contracts-grid"></div>
+        </div>
+      </div>
+
+      <!-- TAB: BUYER - CROP MARKETPLACE -->
+      <div id="tabBuyerMarket" class="tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-header market-header">
+            <div>
+              <h3>Available Crop Listings</h3>
+              <p class="muted-text">Browse verified farm produce and initiate bidirectional fixed-price smart contracts.</p>
+            </div>
+            <div class="market-controls">
+              <input type="text" id="marketSearch" placeholder="Search crop or variety..." oninput="app.loadMarketplace()" />
+              <input type="text" id="marketLocation" placeholder="Location (e.g. Nashik)..." oninput="app.loadMarketplace()" />
+              <select id="marketPriceType" onchange="app.loadMarketplace()">
+                <option value="All">All Price Types</option>
+                <option value="Fixed">Fixed Price Only</option>
+                <option value="Negotiable">Negotiable</option>
+              </select>
+              <button class="btn btn-ghost btn-sm" id="toggleMapBtn" onclick="app.toggleBuyerMap()">🗺️ Map View</button>
+            </div>
+          </div>
+
+          <div id="buyerMapContainer" class="buyer-map-box hidden">
+            <div id="buyerMarketplaceMap" class="large-map"></div>
+          </div>
+
+          <div id="marketplaceGrid" class="marketplace-grid"></div>
+        </div>
+      </div>
+
+      <!-- TAB: BUYER - CHECK CONTRACT STATUS -->
+      <div id="tabBuyerContracts" class="tab-panel hidden">
+        <div class="panel-card">
+          <div class="panel-header">
+            <div>
+              <h3>My Smart Contract Requests & Status</h3>
+              <p class="muted-text">Track real-time farmer acceptance, advance schedules, and AWS S3 contract records.</p>
+            </div>
+            <div class="filter-pills">
+              <button class="pill active" onclick="app.filterContracts('All', this)">All</button>
+              <button class="pill" onclick="app.filterContracts('Pending', this)">Pending</button>
+              <button class="pill" onclick="app.filterContracts('Accepted', this)">Accepted</button>
+              <button class="pill" onclick="app.filterContracts('Rejected', this)">Rejected</button>
+            </div>
+          </div>
+          <div id="buyerContractsList" class="contracts-grid"></div>
+        </div>
+      </div>
+
+      <!-- TAB: AWS CLOUD & SCALABILITY TELEMETRY -->
+      <div id="tabAwsCloud" class="tab-panel hidden">
+        <div class="aws-grid">
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>AWS Cloud Infrastructure Topology</h3>
+              <span class="mono-tag" id="awsRegionBadge">ap-south-1</span>
+            </div>
+            <div id="awsNodesGrid" class="aws-nodes-grid"></div>
+            <div class="chart-box">
+              <h4>Cloud Transaction Scalability & Latency (ms)</h4>
+              <canvas id="awsLatencyChart" height="140"></canvas>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div class="panel-header">
+              <h3>Live Cloud Transaction Audit Log</h3>
+              <button class="btn btn-ghost btn-sm" onclick="app.loadAwsStatus()">↻ Refresh</button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Operation</th>
+                    <th>Actor</th>
+                    <th>AWS Node</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="awsLogsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Auth Modal (Login / Register) -->
+  <div id="authModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button class="modal-close" onclick="app.closeModal('authModal')">&times;</button>
+      <div class="role-toggle">
+        <button id="authRoleFarmer" class="role-tab active" onclick="app.setAuthRole('farmer')">🌾 Farmer</button>
+        <button id="authRoleBuyer" class="role-tab" onclick="app.setAuthRole('buyer')">🏭 Buyer</button>
+      </div>
+      <div class="auth-mode-tabs">
+        <button id="authModeLogin" class="mode-tab active" onclick="app.setAuthMode('login')">Sign In</button>
+        <button id="authModeRegister" class="mode-tab" onclick="app.setAuthMode('register')">Create Account</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="app.handleLogin(event)">
+        <label>Email Address
+          <input type="email" id="loginEmail" required placeholder="farmer@demo.in" />
+        </label>
+        <label>Password
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </label>
+        <button type="submit" class="btn btn-gold btn-block">Sign In to Cloud Portal</button>
+        <div class="demo-hint">
+          <span>Quick Demo:</span>
+          <button type="button" class="link-btn" onclick="app.fillDemoCreds()">Fill Demo Credentials</button>
+        </div>
+      </form>
+
+      <!-- Register Form -->
+      <form id="registerForm" class="hidden" onsubmit="app.handleRegister(event)">
+        <div class="form-row">
+          <label>Full Name *
+            <input type="text" id="regName" required placeholder="e.g. Sarthak Gaikwad" />
+          </label>
+          <label>Phone Number *
+            <input type="text" id="regPhone" required placeholder="+91 98XXXXXXXX" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Email Address *
+            <input type="email" id="regEmail" required placeholder="name@example.com" />
+          </label>
+          <label>Password *
+            <input type="password" id="regPassword" required minlength="4" placeholder="Min 4 characters" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label id="regOrgLabel">Farm Name *
+            <input type="text" id="regOrg" required placeholder="e.g. Sahyadri Agro Farm" />
+          </label>
+          <label>District / City, State *
+            <input type="text" id="regLocation" required placeholder="e.g. Nashik, Maharashtra" />
+          </label>
+        </div>
+        <div class="form-row">
+          <label id="regSizeLabel">Farm Size & Irrigation
+            <input type="text" id="regSize" placeholder="e.g. 10 Acres • Drip" />
+          </label>
+          <label>UPI ID / Bank Ref (Optional)
+            <input type="text" id="regUpi" placeholder="e.g. name@okaxis" />
+          </label>
+        </div>
+        <button type="submit" class="btn btn-gold btn-block">Register on AWS Cloud</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Show Interest / Contract Farm Modal (Buyer) -->
+  <div id="interestModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg">
+      <button class="modal-close" onclick="app.closeModal('interestModal')">&times;</button>
+      <span class="mono-tag">SMART CONTRACT PROPOSAL</span>
+      <h3 id="interestCropTitle">Contract Farm Proposal</h3>
+      <p id="interestCropMeta" class="muted-text"></p>
+
+      <form id="interestForm" onsubmit="app.handleSubmitContract(event)">
+        <input type="hidden" id="interestCropId" />
+        <div class="form-row three-col">
+          <label>Your Offered Rate (₹/Qtl) *
+            <input type="number" id="offerRate" step="0.01" required oninput="app.updateModalAnalysis()" />
+          </label>
+          <label>Requested Quantity (Qtl) *
+            <input type="number" id="offerQty" step="0.1" required oninput="app.updateModalAnalysis()" />
+          </label>
+          <label>Advance Payment (₹) *
+            <input type="number" id="offerAdvance" step="100" required oninput="app.updateModalAnalysis()" />
+          </label>
+        </div>
+
+        <label>Contract Model *
+          <select id="offerModel" onchange="app.updateModalAnalysis()">
+            <option value="fixed_price">Fixed-Price Guarantee (Eliminates Price Risk)</option>
+            <option value="production_management">Production Management + Price Guarantee (3-5 Agronomist Visits)</option>
+            <option value="input_supply">Input Supply + Extension + Price Guarantee (Seeds/Fertilizer Advance)</option>
+          </select>
+        </label>
+
+        <div class="analysis-preview" id="modalAnalysisBox">
+          <div class="analysis-score-col">
+            <div class="big-score" id="modalScoreValue">—%</div>
+            <span id="modalVerdictText">Calculating...</span>
+          </div>
+          <div class="analysis-details-col">
+            <div><span>Total Contract Value</span><strong id="modalTotalVal">₹0</strong></div>
+            <div><span>Balance on Delivery</span><strong id="modalBalanceVal">₹0</strong></div>
+            <div><span>Est. Farmer Profit</span><strong id="modalProfitVal" class="text-emerald">₹0</strong></div>
+          </div>
+        </div>
+
+        <label>Terms & Delivery Notes
+          <textarea id="offerNotes" rows="2" placeholder="Quality grade, pickup schedule, packaging terms..."></textarea>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-gold">Confirm &amp; Contract Farm</button>
+          <button type="button" class="btn btn-ghost" onclick="app.closeModal('interestModal')">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <button class="modal-close" onclick="app.closeModal('profileModal')">&times;</button>
+      <span class="mono-tag">MANAGE PROFILE</span>
+      <h3>Account &amp; Settlement Details</h3>
+      <form id="profileForm" onsubmit="app.handleUpdateProfile(event)">
+        <div class="form-row">
+          <label>Full Name
+            <input type="text" id="profName" required />
+          </label>
+          <label>Phone
+            <input type="text" id="profPhone" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Farm / Organization
+            <input type="text" id="profOrg" required />
+          </label>
+          <label>Location
+            <input type="text" id="profLocation" required />
+          </label>
+        </div>
+        <div class="form-row">
+          <label>Farm Size / Business Type
+            <input type="text" id="profSize" />
+          </label>
+          <label>UPI ID / Bank Ref
+            <input type="text" id="profUpi" />
+          </label>
+        </div>
+        <button type="submit" class="btn btn-gold btn-block">Save Profile to AWS RDS</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Smart Contract Certificate Modal (Printable) -->
+  <div id="certificateModal" class="modal-backdrop hidden">
+    <div class="modal-card modal-lg certificate-card" id="printableCertificate">
+      <button class="modal-close no-print" onclick="app.closeModal('certificateModal')">&times;</button>
+      <div id="certificateBody"></div>
+      <div class="form-actions no-print">
+        <button class="btn btn-gold" onclick="window.print()">🖨️ Print / Save as PDF</button>
+        <button class="btn btn-ghost" onclick="app.closeModal('certificateModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>AgriContract Cloud</strong> — Smart Contract Farming Through AWS Cloud
+      </div>
+      <div class="muted-text">
+        Bidirectional Requirement Analysis • Amazon RDS + S3 Ready
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
